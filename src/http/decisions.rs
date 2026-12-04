@@ -295,8 +295,11 @@ fn render_stream(api: ClientApi, response: &Value) -> String {
             events
                 .lines()
                 .flat_map(|line| adapter.map_line(line).unwrap_or_default())
-                .map(|chunk| format!("{chunk}\n\n"))
-                .collect()
+                .fold(String::new(), |mut output, chunk| {
+                    output.push_str(&chunk);
+                    output.push_str("\n\n");
+                    output
+                })
         }
         ClientApi::Messages => events
             .lines()

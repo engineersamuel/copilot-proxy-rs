@@ -352,6 +352,72 @@ async fn local_chat_preserves_429_with_bounded_upstream_detail_without_copilot_f
 }
 
 #[tokio::test]
+async fn local_upstream_failures_do_not_log_payloads_or_enter_copilot_paths() {
+    let prompt = "private-prompt-sentinel";
+    let diagnostic = "private-upstream-diagnostic-sentinel";
+    for (endpoint, payload) in [
+        (
+            "/v1/chat/completions",
+            serde_json::json!({"messages": [{"role": "user", "content": prompt}]}),
+        ),
+        (
+            "/v1/messages",
+            serde_json::json!({"max_tokens": 16, "messages": [{"role": "user", "content": prompt}]}),
+        ),
+        ("/v1/responses", serde_json::json!({"input": prompt})),
+    ] {
+        for status in [401, 429, 500] {
+            let fixture = support::AppFixture::with_mock_local().await;
+            fixture
+                .mock
+                .respond_json(
+                    "POST",
+                    "/v1/chat/completions",
+                    status,
+                    serde_json::json!({"error": diagnostic}),
+                )
+                .await;
+            let mut body = payload.clone();
+            body["model"] = "qwen3-coder-30b-local".into();
+            let events = with_event_capture(|| async {
+                let response = router(fixture.state.clone())
+                    .oneshot(
+                        Request::builder()
+                            .method("POST")
+                            .uri(endpoint)
+                            .header("content-type", "application/json")
+                            .body(Body::from(body.to_string()))
+                            .unwrap(),
+                    )
+                    .await
+                    .unwrap();
+                assert_eq!(response.status().as_u16(), status, "{endpoint}");
+                response.into_body().collect().await.unwrap();
+            })
+            .await;
+            let rendered = format!("{events:?}");
+            assert!(!rendered.contains(prompt), "{endpoint}");
+            assert!(!rendered.contains(diagnostic), "{endpoint}");
+            assert_eq!(fixture.mock.hits("POST", "/v1/chat/completions").await, 1);
+            for path in ["/models", "/copilot/token"] {
+                assert_eq!(
+                    fixture.mock.hits("GET", path).await,
+                    0,
+                    "{endpoint}: {path}"
+                );
+            }
+            for path in ["/chat/completions", "/responses"] {
+                assert_eq!(
+                    fixture.mock.hits("POST", path).await,
+                    0,
+                    "{endpoint}: {path}"
+                );
+            }
+        }
+    }
+}
+
+#[tokio::test]
 async fn chat_completions_routes_responses_only_model_to_responses_endpoint() {
     let fixture = support::AppFixture::with_mock_copilot().await;
     fixture

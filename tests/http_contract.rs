@@ -655,14 +655,12 @@ async fn models_route_includes_cached_upstream_only_model_ids() {
 
     assert_eq!(response.status(), StatusCode::OK);
     let body = response_json(response).await;
-    let ids: Vec<&str> = body["data"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter_map(|model| model["id"].as_str())
-        .collect();
     assert!(
-        ids.contains(&"gpt-upstream-only"),
+        body["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|model| model["id"] == "gpt-upstream-only"),
         "public /v1/models should include live Copilot model IDs"
     );
     assert!(

@@ -37,6 +37,13 @@ toml = { version = "1.2.1", default-features = false, features = ["parse", "serd
 [dev-dependencies]
 tempfile = "3"
 
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+redundant_clone = "deny"
+needless_collect = "deny"
+
 [profile.release]
 lto = true
 codegen-units = 1
