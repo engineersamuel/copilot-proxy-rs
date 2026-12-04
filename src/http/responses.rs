@@ -432,7 +432,7 @@ pub(crate) async fn responses(
         let observer_diagnostics = diagnostics.clone();
         let observer_request_id = diagnostic_request_id.clone();
         let observer_upstream_request_id = upstream_request_id.clone();
-        let end_diagnostics = diagnostics.clone();
+        let end_diagnostics = diagnostics;
         let byte_stream = crate::http::sse::inspect_sse_lines(
             byte_stream,
             state.config.max_decoded_body_bytes as usize,

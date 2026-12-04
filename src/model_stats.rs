@@ -1005,12 +1005,12 @@ mod tests {
     #[test]
     fn empty_entries_are_dropped() {
         let page: AaPage = serde_json::from_str(r#"{"data":[{}]}"#).unwrap();
-        let usable: Vec<_> = page
-            .data
-            .into_iter()
-            .filter(|m| !m.slug.is_empty() && !m.name.is_empty())
-            .collect();
-        assert!(usable.is_empty());
+        assert!(
+            !page
+                .data
+                .into_iter()
+                .any(|m| !m.slug.is_empty() && !m.name.is_empty())
+        );
     }
 
     #[test]

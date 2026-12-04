@@ -151,7 +151,7 @@ async fn chat_completions_inner(
                     requested_model.clone(),
                 ),
             ));
-            let mapper_adapter = adapter.clone();
+            let mapper_adapter = adapter;
             let byte_stream = crate::http::sse::map_sse_lines_many_checked(
                 upstream.bytes_stream(),
                 state.config.max_decoded_body_bytes as usize,

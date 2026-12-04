@@ -272,7 +272,7 @@ fn finish_anthropic(draft: CompactionDraft, summary: &str) -> CompactedConversat
     let mut messages = Vec::with_capacity(draft.retained_items.len() + 1);
     messages.push(json!({
         "role": "assistant",
-        "content": [block.clone()]
+        "content": [block]
     }));
     messages.extend(draft.retained_items.iter().map(to_anthropic_message));
     let client_response = json!({

@@ -1017,8 +1017,9 @@ async fn post_responses_keeps_rejected_envelope_when_removal_disabled() {
     );
 }
 
-#[tokio::test]
-async fn post_chat_logs_full_failure_diagnostics_only_when_enabled() {
+async fn capture_failed_chat_diagnostics(
+    enabled: bool,
+) -> Vec<support::log_capture::CapturedEvent> {
     let mock = support::MockServer::start().await;
     mock.respond_json(
         "POST",
@@ -1044,7 +1045,7 @@ async fn post_chat_logs_full_failure_diagnostics_only_when_enabled() {
     let env =
         EnvSource::from_pairs([("COPILOT_PROXY_RS_CONFIG_DIR", temp.path().to_str().unwrap())]);
     let config = Arc::new(AppConfig {
-        log_failed_request_bodies: true,
+        log_failed_request_bodies: enabled,
         ..AppConfig::load_from_env(&env).unwrap()
     });
     let auth = Arc::new(CopilotAuth::with_env_for_tests(
@@ -1060,7 +1061,7 @@ async fn post_chat_logs_full_failure_diagnostics_only_when_enabled() {
         mock.copilot_endpoints(),
     );
 
-    let events = with_event_capture(|| async {
+    with_event_capture(|| async {
         let result = backend
             .post_chat(
                 serde_json::json!({
@@ -1075,8 +1076,12 @@ async fn post_chat_logs_full_failure_diagnostics_only_when_enabled() {
             .await;
         assert!(result.is_err());
     })
-    .await;
+    .await
+}
 
+#[tokio::test]
+async fn post_chat_logs_full_failure_diagnostics_only_when_enabled() {
+    let events = capture_failed_chat_diagnostics(true).await;
     assert!(
         field(
             &events,
@@ -1094,6 +1099,22 @@ async fn post_chat_logs_full_failure_diagnostics_only_when_enabled() {
         .as_deref(),
         Some(r#"{"error":{"message":"upstream rejected private prompt"}}"#)
     );
+}
+
+#[tokio::test]
+async fn post_chat_omits_private_failure_diagnostics_when_disabled() {
+    let events = capture_failed_chat_diagnostics(false).await;
+    assert!(!events.is_empty(), "failure summaries must still be logged");
+    let rendered = format!("{events:?}");
+    for private in ["private prompt", "copilot-token", "github-token"] {
+        assert!(!rendered.contains(private));
+    }
+    for name in ["request.body", "upstream.response.body"] {
+        assert_eq!(
+            field(&events, "copilot failed request diagnostics", name),
+            None
+        );
+    }
 }
 
 #[tokio::test]

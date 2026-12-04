@@ -1,6 +1,14 @@
 [tools]
 process-compose = "1.124.0"
 
+[tasks.check]
+description = "Check formatting, lints, and Rust contracts"
+run = [
+    "cargo fmt --check",
+    "cargo clippy --all-targets --locked -- -D warnings",
+    "cargo test --locked",
+]
+
 [tasks."proxy:up"]
 description = "Start the native proxy detached and wait for readiness"
 run = "scripts/proxy-compose.sh up"
