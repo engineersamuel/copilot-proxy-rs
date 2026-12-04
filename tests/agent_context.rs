@@ -7,16 +7,7 @@ const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
 /// Instruction files kept by the 2026-12-04 ablation, with measured byte budgets.
 /// Larger instruction sets did not improve task scores, so growth must be deliberate.
-const BUDGET: &[(&str, u64)] = &[("AGENTS.md", 2_120)];
-
-// Existing entry points removed in the follow-up pruning layer.
-const LEGACY_ENTRY_PREFIXES: &[&str] = &[
-    ".agents/skills/",
-    ".claude/agents/",
-    ".claude/commands/",
-    ".claude/skills/",
-    ".github/instructions/",
-];
+const BUDGET: &[(&str, u64)] = &[("AGENTS.md", 204)];
 
 const ENTRY_FILE_NAMES: &[&str] = &[
     "agents.md",
@@ -52,13 +43,7 @@ fn is_entry_point(path: &str) -> bool {
 fn audit(paths: &BTreeSet<String>, size_of: impl Fn(&str) -> Option<u64>) -> Vec<String> {
     let mut violations: Vec<String> = paths
         .iter()
-        .filter(|path| {
-            is_entry_point(path)
-                && !BUDGET.iter().any(|(kept, _)| kept == path)
-                && !LEGACY_ENTRY_PREFIXES
-                    .iter()
-                    .any(|prefix| path.starts_with(prefix))
-        })
+        .filter(|path| is_entry_point(path) && !BUDGET.iter().any(|(kept, _)| kept == path))
         .map(|path| format!("unapproved agent instruction entry point: {path}"))
         .collect();
     for (path, max) in BUDGET {
@@ -133,8 +118,11 @@ fn audit_rejects_new_entry_points_but_not_human_docs() {
     assert_eq!(
         violations,
         [
+            ".agents/skills/rust/SKILL.md",
+            ".claude/commands/check.md",
             ".cursor/rules/rust.mdc",
             ".github/copilot-instructions.md",
+            ".github/instructions/rust.instructions.md",
             "CLAUDE.md",
             "src/http/AGENTS.md",
         ]
@@ -150,8 +138,8 @@ fn audit_reports_missing_or_oversized_retained_files() {
         ["retained instruction file is missing: AGENTS.md"]
     );
     assert_eq!(
-        audit(&candidates, |_| Some(2_121)),
-        ["AGENTS.md is 2121 bytes; budget is 2120"]
+        audit(&candidates, |_| Some(205)),
+        ["AGENTS.md is 205 bytes; budget is 204"]
     );
 }
 

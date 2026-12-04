@@ -9,9 +9,7 @@ Thanks for helping improve `copilot-proxy-rs`.
 3. Run:
 
    ```bash
-   cargo fmt --check
-   cargo clippy --all-targets -- -D warnings
-   cargo test
+   mise run check
    ```
 
 4. Open a pull request with a clear description, test evidence, and any security
