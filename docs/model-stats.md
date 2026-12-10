@@ -58,6 +58,9 @@ Legacy, non-chat (embedding etc.) and unknown-family ids get none (field omitted
 line or file is read. Enriched data is cached in
 `<config dir>/model-stats-cache.json` (atomic write; a corrupt file is
 ignored). Per-model stats are persisted, so a restart does not refetch.
+Throughput uses `performance_v3.mean_output_tokens_per_second` when present,
+with `performance.median_output_tokens_per_second` only as a compatibility
+fallback. The cache format is versioned so deployments refresh migrated stats.
 
 Refetch rule: AA is fetched only when a listed id has never been resolved
 against an AA catalog (not in the cache's `resolved` set). There is no

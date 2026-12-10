@@ -387,7 +387,7 @@ sonnet-latest = "claude-sonnet-5"
 
 Set `AA_API_KEY` (environment, or `~/.config/copilot-proxy-rs/.env.local`) to add [Artificial Analysis](https://artificialanalysis.ai)
 stats to `/v1/models` `data` entries: `stats` (intelligence, coding, agentic
-indexes, prices per 1M tokens, median output tokens/sec, creator, release date),
+indexes, prices per 1M tokens, output throughput, creator, release date),
 `description`, `excels_at`, and `curated` (true when text is hand-written; see
 `docs/model-stats.md`). Fields are omitted when a model is unmatched, and `null`
 measurements are omitted rather than shown as zero. The catalog refreshes in the

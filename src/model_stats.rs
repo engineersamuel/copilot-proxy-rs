@@ -373,6 +373,8 @@ struct AaModel {
     pricing: AaPricing,
     #[serde(default)]
     performance: AaPerformance,
+    #[serde(default)]
+    performance_v3: Option<AaPerformanceV3>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -398,6 +400,11 @@ struct AaPerformance {
     median_output_tokens_per_second: Option<f64>,
 }
 
+#[derive(Debug, Default, Deserialize)]
+struct AaPerformanceV3 {
+    mean_output_tokens_per_second: Option<f64>,
+}
+
 impl AaModel {
     fn intelligence(&self) -> f64 {
         self.evaluations
@@ -413,7 +420,11 @@ impl AaModel {
             agentic_index: self.evaluations.artificial_analysis_agentic_index,
             input_price_per_1m_tokens: self.pricing.price_1m_input_tokens,
             output_price_per_1m_tokens: self.pricing.price_1m_output_tokens,
-            median_output_tokens_per_second: self.performance.median_output_tokens_per_second,
+            median_output_tokens_per_second: self
+                .performance_v3
+                .as_ref()
+                .and_then(|performance| performance.mean_output_tokens_per_second)
+                .or(self.performance.median_output_tokens_per_second),
             creator: self.model_creator.as_ref().and_then(|c| c.name.clone()),
             release_date: self.release_date.clone(),
         }
@@ -612,8 +623,9 @@ struct Timing {
     next_attempt: Option<Instant>,
 }
 
-/// Bumped to 2: v1 files cached description text, which is now ignored.
-const CACHE_VERSION: u32 = 2;
+/// Bumped to 3: throughput now uses Artificial Analysis performance_v3,
+/// with the legacy performance field retained only as a compatibility fallback.
+const CACHE_VERSION: u32 = 3;
 
 /// Only AA-derived data is cached.
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
@@ -701,6 +713,13 @@ impl ModelStatsStore {
             let entries = &state.entries;
             state.resolved.retain(|id| entries.contains_key(id));
             *self.state.lock().unwrap_or_else(|e| e.into_inner()) = state;
+        } else {
+            let state = CacheState {
+                version: CACHE_VERSION,
+                ..Default::default()
+            };
+            self.cache_path = Some(path.clone());
+            self.persist(&state);
         }
         self.cache_path = Some(path);
         self
@@ -973,6 +992,30 @@ mod tests {
     fn catalog() -> Catalog {
         let page: AaPage = serde_json::from_str(FIXTURE).unwrap();
         Catalog::from_models(page.data)
+    }
+
+    #[test]
+    fn performance_v3_precedes_legacy_performance() {
+        let page: AaPage = serde_json::from_str(
+            r#"{"data":[{"name":"Test","slug":"test","performance":{"median_output_tokens_per_second":40},"performance_v3":{"mean_output_tokens_per_second":62}}]}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            page.data[0].stats().median_output_tokens_per_second,
+            Some(62.0)
+        );
+    }
+
+    #[test]
+    fn legacy_performance_remains_a_fallback() {
+        let page: AaPage = serde_json::from_str(
+            r#"{"data":[{"name":"Test","slug":"test","performance":{"median_output_tokens_per_second":40},"performance_v3":null}]}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            page.data[0].stats().median_output_tokens_per_second,
+            Some(40.0)
+        );
     }
 
     #[test]

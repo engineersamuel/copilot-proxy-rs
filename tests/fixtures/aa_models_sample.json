@@ -34,6 +34,11 @@
     "median_time_to_first_token_seconds": 1.11,
     "median_time_to_first_answer_token_seconds": 1.11,
     "median_end_to_end_response_time_seconds": 5.78
+   },
+   "performance_v3": {
+    "mean_output_tokens_per_second": 62.0,
+    "mean_time_to_first_token_seconds": 3.45,
+    "mean_time_to_first_answer_token_seconds": 79.11
    }
   },
   {
