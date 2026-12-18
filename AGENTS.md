@@ -19,7 +19,7 @@ Integration and contract tests live under `tests/`.
 ## Checks
 
 Run `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, and `cargo test --locked` before submitting changes.
-Keep behavior changes covered by focused tests.
+Keep behavior changes covered by focused tests, except code with `cccc` cognitive complexity of 5 or less and no regular expressions.
 Keep changes narrow and preserve public API compatibility unless explicitly required.
 
 ## Deployment
